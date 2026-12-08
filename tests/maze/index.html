@@ -1,1 +1,259 @@
-Placeholder
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Edencell — Maze Explorer v1.2</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Helvetica", sans-serif; }
+        html, body { background: #0b0a1a; color: #e0e0ff; height: 100%; width: 100%; overflow: hidden; }
+        body { padding: 1vh 3vw; display: flex; flex-direction: column; }
+        header { text-align: center; margin-bottom: 0.5vh; }
+        h1 { font-size: clamp(16px, 5vw, 20px); color: #80ffe0; }
+        .version { font-size: 9px; color: #558888; margin-top: 1px; }
+        .subtitle { font-size: 10px; opacity: 0.6; margin-top: 1px; }
+        .maze-container { background: #151530; padding: 4px; border-radius: 8px; border: 2px solid #2a2a5a; align-self: center; margin-bottom: 0.8vh; }
+        .maze-grid { display: grid; grid-template-columns: repeat(11, min(7.5vw, 24px)); grid-template-rows: repeat(11, min(7.5vw, 24px)); gap: 1px; }
+        .cell { width: min(7.5vw, 24px); height: min(7.5vw, 24px); border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+        .wall { background: #2a2a6a; }
+        .path { background: #1a1a3a; }
+        .visited { background: #303060; opacity: 0.7; }
+        .goal { background: #2a4a3a; border: 2px solid #60ffa0; }
+        .council-here { background: #3a3a7a; box-shadow: 0 0 5px rgba(130, 220, 255, 0.5); border-radius: 50%; }
+        .council-panel { background: #151530; padding: 6px 8px; border-radius: 8px; border: 2px solid #2a2a5a; flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+        .council-title { font-size: 13px; color: #c0c0ff; margin-bottom: 0.4vh; display: flex; justify-content: space-between; align-items: center; }
+        .stats-link { font-size: 10px; color: #77aaff; cursor: pointer; }
+        .council-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0.4vh; }
+        .council-member { padding: 3px 5px; border-radius: 4px; background: #1e1e42; border-left: 3px solid; }
+        .member-header { display: flex; justify-content: space-between; align-items: baseline; }
+        .member-name { font-weight: bold; font-size: 12px; }
+        .member-role { font-size: 9px; opacity: 0.5; }
+        .member-advice { font-size: 10px; font-style: italic; margin-top: 1px; }
+        .success-rate { font-size: 8px; color: #66cc88; }
+        .vote-result { background: #1a1a3a; padding: 3px 6px; border-radius: 4px; margin-bottom: 0.4vh; font-size: 10px; }
+        .vote-winner { font-weight: bold; color: #80ffe0; }
+        .disagreement { font-size: 9px; color: #ffcc77; margin-top: 1px; font-style: italic; }
+        .memory-box { background: #121228; padding: 3px 5px; border-radius: 4px; margin-bottom: 0.4vh; flex: 1; overflow-y: auto; min-height: 30px; max-height: 10vh; }
+        .memory-title { font-weight: bold; color: #a0a0ff; font-size: 10px; margin-bottom: 1px; }
+        .memory-item { font-size: 9px; padding: 1px 0; }
+        .status { text-align: center; padding: 2px; font-size: 10px; color: #90c0ff; margin-bottom: 0.4vh; }
+        .controls { display: flex; gap: 6px; flex-shrink: 0; margin-top: 2px; }
+        button { flex: 1; padding: 8px; background: #305080; color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        button:active { background: #5070b0; }
+        .stats-panel { display: none; background: #121228; padding: 3px 5px; border-radius: 4px; margin-bottom: 0.4vh; font-size: 9px; }
+        .stats-panel.show { display: block; }
+        .stat-row { display: flex; justify-content: space-between; padding: 1px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🌀 EDENCELL — MAZE EXPLORER</h1>
+        <div class="version">v1.2 — Multi-Route Council System</div>
+        <p class="subtitle">Multiple paths · Real choices · Honest stats</p>
+    </header>
+    <div class="maze-container"><div class="maze-grid" id="maze"></div></div>
+    <div class="council-panel">
+        <div class="council-title"><span>🏛️ The Council</span><span class="stats-link" onclick="toggleStats()">📊 Stats</span></div>
+        <div class="stats-panel" id="stats-panel"><div style="font-weight:bold; color:#a0a0ff; margin-bottom:2px;">Success Rates</div><div id="stats-content"></div></div>
+        <div class="council-list" id="council-members"></div>
+        <div class="vote-result" id="vote-result">Waiting for first vote...</div>
+        <div class="memory-box"><div class="memory-title">📋 Memory — Path & Decisions</div><div id="memory-list">No moves yet...</div></div>
+        <div class="status" id="status">Ready — Tap below to begin</div>
+        <div class="controls"><button onclick="exploreStep()">🚶 Step Forward</button><button onclick="resetMaze()">🔄 Reset</button></div>
+    </div>
+<script>
+// 11×11 MAZE — Multiple valid routes to centre
+const MAZE_LAYOUT = [
+    ['W','W','W','W','W','W','W','W','W','W','W'],
+    ['W','P','P','P','W','P','P','P','P','P','W'],
+    ['W','P','W','P','W','P','W','W','W','P','W'],
+    ['W','P','W','P','P','P','P','P','W','P','W'],
+    ['W','P','W','W','W','P','W','P','W','P','W'],
+    ['W','P','P','P','P','G','P','P','P','P','W'],
+    ['W','P','W','P','W','P','W','W','W','P','W'],
+    ['W','P','W','P','P','P','W','P','P','P','W'],
+    ['W','P','W','P','W','P','W','P','W','P','W'],
+    ['W','P','P','P','W','P','P','P','P','P','W'],
+    ['W','W','W','W','W','W','W','W','W','W','W'],
+];
+const DIRECTIONS = [
+    { key: 'N', dx: 0, dy: -1, name: 'North' },
+    { key: 'S', dx: 0, dy: 1, name: 'South' },
+    { key: 'W', dx: -1, dy: 0, name: 'West' },
+    { key: 'E', dx: 1, dy: 0, name: 'East' }
+];
+const COUNCIL = [
+    { id: 0, name: "Solon", emoji: "🐚", color: "#ffb060", role: "What's possible?", vote: [], advice: "", correct: 0, total: 0 },
+    { id: 1, name: "Lumen", emoji: "✨", color: "#c0a0ff", role: "Explore new ground", vote: [], advice: "", correct: 0, total: 0 },
+    { id: 2, name: "Vertex", emoji: "🌿", color: "#5fd08a", role: "Toward centre", vote: [], advice: "", correct: 0, total: 0 },
+    { id: 3, name: "Prism", emoji: "💎", color: "#ffc857", role: "Avoid backtracking", vote: [], advice: "", correct: 0, total: 0 },
+    { id: 4, name: "Ripple", emoji: "🌊", color: "#ff7ea8", role: "Tie-breaker", vote: [], advice: "", correct: 0, total: 0 }
+];
+let position = { x: 1, y: 1 }, goal = { x: 5, y: 5 }, visited = new Set(), pathLog = [], pathHistory = [], steps = 0, statsOpen = false, lastVoteResult = null;
+function posKey(x, y) { return `${x},${y}`; }
+function getAvailableMoves() {
+    const moves = [];
+    DIRECTIONS.forEach(d => {
+        const nx = position.x + d.dx, ny = position.y + d.dy;
+        if (nx >= 0 && nx < 11 && ny >= 0 && ny < 11 && MAZE_LAYOUT[ny][nx] !== 'W')
+            moves.push({ ...d, nx, ny, visited: visited.has(posKey(nx, ny)) });
+    });
+    return moves;
+}
+function distanceToGoal(x, y) { return Math.abs(x - goal.x) + Math.abs(y - goal.y); }
+function castVotes(moves) {
+    // Solon: all open paths
+    COUNCIL[0].vote = moves.map(m => m.key);
+    COUNCIL[0].advice = `${moves.length} paths open`;
+
+    // Lumen: prefers unvisited — 20% curiosity override
+    const newMoves = moves.filter(m => !m.visited);
+    const visitedMoves = moves.filter(m => m.visited);
+    if (newMoves.length && Math.random() < 0.25 && newMoves.length < moves.length) {
+        // Sometimes deliberately pick second-best to explore
+        const alt = newMoves.length > 1 ? newMoves[Math.floor(Math.random()*newMoves.length)] : newMoves[0];
+        COUNCIL[1].vote = [alt.key];
+        COUNCIL[1].advice = `Curious — trying ${alt.name}`;
+    } else if (newMoves.length) {
+        COUNCIL[1].vote = newMoves.map(m => m.key);
+        COUNCIL[1].advice = `New ground: ${newMoves.map(m=>m.name).join(', ')}`;
+    } else {
+        COUNCIL[1].vote = moves.map(m => m.key);
+        COUNCIL[1].advice = "All paths explored";
+    }
+
+    // Vertex: sort by distance to goal, prefer closer
+    const sortedByDist = [...moves].sort((a,b) => distanceToGoal(a.nx, a.ny) - distanceToGoal(b.nx, b.ny));
+    const bestDist = sortedByDist[0].visited ? '(already seen)' : '';
+    COUNCIL[2].vote = sortedByDist.slice(0, 2).map(m => m.key);
+    COUNCIL[2].advice = `Closer: ${sortedByDist[0].name} ${bestDist}`;
+
+    // Prism: prefers NOT visited
+    if (newMoves.length) {
+        COUNCIL[3].vote = newMoves.map(m => m.key);
+        COUNCIL[3].advice = "Avoid retracing";
+    } else {
+        COUNCIL[3].vote = moves.map(m => m.key);
+        COUNCIL[3].advice = "Only familiar paths";
+    }
+
+    // Ripple: defaults to Vertex's preference
+    COUNCIL[4].vote = [sortedByDist[0].key];
+    COUNCIL[4].advice = `Favouring: ${sortedByDist[0].name}`;
+
+    return tallyVotes(moves);
+}
+function tallyVotes(moves) {
+    const voteCount = { N:0, S:0, W:0, E:0 }, breakdown = {};
+    COUNCIL.forEach(m => {
+        m.vote.forEach(k => { voteCount[k]++; if (!breakdown[k]) breakdown[k] = []; breakdown[k].push(m.name); });
+    });
+    let maxV = 0, winners = [];
+    Object.entries(voteCount).forEach(([k,v]) => { if (v>maxV) {maxV=v; winners=[k];} else if (v===maxV) winners.push(k); });
+    const winnerKey = winners.length === 1 ? winners[0] : COUNCIL[4].vote[0];
+    const winner = moves.find(m => m.key === winnerKey);
+    const disagreed = COUNCIL.filter(m => !m.vote.includes(winnerKey)).map(m => m.name);
+    return { voteCount, breakdown, winner, winnerKey, disagreed, maxVotes: maxV };
+}
+function drawMaze() {
+    const grid = document.getElementById('maze'); grid.innerHTML = '';
+    for (let y=0;y<11;y++) {
+        for (let x=0;x<11;x++) {
+            const c = document.createElement('div'); c.className = 'cell';
+            const isVis = visited.has(posKey(x,y)), isHere = position.x===x&&position.y===y, isGoal = MAZE_LAYOUT[y][x]==='G', isWall = MAZE_LAYOUT[y][x]==='W';
+            if (isWall) c.classList.add('wall');
+            else if (isGoal) { c.classList.add('goal'); c.innerHTML='⭐'; }
+            else if (isHere) { c.classList.add('council-here'); c.innerHTML='🏛️'; }
+            else if (isVis) { c.classList.add('visited'); c.innerHTML='·'; }
+            else c.classList.add('path');
+            grid.appendChild(c);
+        }
+    }
+}
+function drawCouncil() {
+    const list = document.getElementById('council-members'); list.innerHTML = '';
+    COUNCIL.forEach(m => {
+        const div = document.createElement('div'); div.className='council-member'; div.style.borderLeftColor=m.color;
+        const rate = m.total ? Math.round((m.correct/m.total)*100) : '--';
+        div.innerHTML = `
+            <div class="member-header">
+                <span class="member-name" style="color:${m.color}">${m.emoji} ${m.name}</span>
+                <span class="success-rate">${rate}%</span>
+            </div>
+            <div class="member-role">${m.role}</div>
+            <div class="member-advice">"${m.advice}"</div>
+        `;
+        list.appendChild(div);
+    });
+}
+function drawVoteResult(result) {
+    const el = document.getElementById('vote-result');
+    el.innerHTML = `
+        <div class="vote-winner">🗳️ ${result.winner.name} wins (${result.maxVotes} votes)</div>
+        <div style="font-size:9px; margin-top:1px;">
+            N:${result.voteCount.N} S:${result.voteCount.S} W:${result.voteCount.W} E:${result.voteCount.E}
+        </div>
+        ${result.disagreed.length ? `<div class="disagreement">Disagreed: ${result.disagreed.join(', ')}</div>` : ''}
+    `;
+}
+function drawMemory() {
+    const el = document.getElementById('memory-list');
+    el.innerHTML = pathLog.length ? pathLog.map((p,i)=>`<div class="memory-item">${i+1}. ${p}</div>`).join('') : 'No moves yet...';
+    el.scrollTop = el.scrollHeight;
+}
+function drawStats() {
+    const el = document.getElementById('stats-content');
+    el.innerHTML = COUNCIL.map(m => {
+        const pct = m.total ? Math.round((m.correct/m.total)*100) : '--';
+        return `<div class="stat-row"><span>${m.emoji} ${m.name}</span><span>${m.correct}/${m.total} · ${pct}%</span></div>`;
+    }).join('');
+}
+function toggleStats() {
+    statsOpen = !statsOpen;
+    document.getElementById('stats-panel').classList.toggle('show', statsOpen);
+    if (statsOpen) drawStats();
+}
+function updateStatsForMove(chosenKey) {
+    COUNCIL.forEach(m => {
+        m.total++;
+        if (m.vote.includes(chosenKey)) m.correct++;
+    });
+}
+function exploreStep() {
+    steps++;
+    visited.add(posKey(position.x, position.y));
+    pathHistory.push({...position});
+    const moves = getAvailableMoves();
+    if (!moves.length) { document.getElementById('status').textContent = "❌ Dead end! Reset to try again."; return; }
+    lastVoteResult = castVotes(moves);
+    updateStatsForMove(lastVoteResult.winnerKey);
+    position.x = lastVoteResult.winner.nx;
+    position.y = lastVoteResult.winner.ny;
+    pathLog.push(`Moved ${lastVoteResult.winner.name}`);
+    if (position.x === goal.x && position.y === goal.y) {
+        document.getElementById('status').innerHTML = `🎉 REACHED CENTRE in ${steps} steps!`;
+        pathLog.push(`✅ ARRIVED — Path length: ${steps}`);
+    } else {
+        document.getElementById('status').textContent = `Step ${steps}: ${lastVoteResult.winner.name}`;
+    }
+    drawAll();
+}
+function resetMaze() {
+    position = {x:1, y:1}; visited.clear(); pathLog=[]; pathHistory=[]; steps=0; lastVoteResult=null;
+    COUNCIL.forEach(m=>{m.vote=[];m.advice='Ready';m.correct=0;m.total=0;});
+    document.getElementById('status').textContent = "Ready — Tap 'Step Forward' to begin";
+    document.getElementById('vote-result').innerHTML = "Waiting for first vote...";
+    statsOpen = false; document.getElementById('stats-panel').classList.remove('show');
+    drawAll();
+}
+function drawAll() {
+    drawMaze();
+    drawCouncil();
+    if (lastVoteResult) drawVoteResult(lastVoteResult);
+    drawMemory();
+    if (statsOpen) drawStats();
+}
+drawAll();
+</script>
+</body>
+</html>
