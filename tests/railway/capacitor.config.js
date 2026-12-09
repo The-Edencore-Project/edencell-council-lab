@@ -1,12 +1,7 @@
-import { CapacitorConfig } from '@capacitor/cli';
-
-const config: CapacitorConfig = {
+const config = {
   appId: 'org.edencell.railway',
   appName: 'Edencell Railway Testbed',
-  webDir: 'dist',
-  server: {
-    androidScheme: 'https'
-  }
+  webDir: 'dist'
 };
 
 export default config;
