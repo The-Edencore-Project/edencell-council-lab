@@ -1,1 +1,37 @@
-Placeholder
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edencell — Railway Testbed</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
+        body { padding: 20px; background: #f4f6f8; color: #222; }
+        h1, h2, h3 { margin-bottom: 12px; }
+        .panel { background: white; padding: 16px; border-radius: 10px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .councillor { padding: 10px; margin: 8px 0; border-left: 4px solid #4477aa; background: #f8fafc; }
+        button { padding: 10px 16px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🚆 Edencell Railway Testbed</h1>
+
+    <div class="panel">
+        <h2>Current Councillor Weights</h2>
+        <div id="councillorList"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Scenario: Branch Line Reopening</h2>
+        <p>Should we reopen this neglected rural branch line?</p>
+        <button id="runSimulationBtn">Run Simulation</button>
+    </div>
+
+    <div class="panel">
+        <h2>Simulation Result</h2>
+        <div id="simulationResult"></div>
+    </div>
+
+    <script type="module" src="src/ui.js"></script>
+</body>
+</html>
