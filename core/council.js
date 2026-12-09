@@ -102,7 +102,9 @@ export function createCouncil(councillorOverrides = {}) {
         memory: {
             observations: [],
             decisions: [],
-            outcomes: []
+            outcomes: [],
+            patterns: [],
+            hypotheses: []
         },
         performance: {
             supported: 0,
