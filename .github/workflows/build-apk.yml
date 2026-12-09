@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Railway APK
 
 on:
   push:
@@ -9,30 +9,39 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: tests/railway
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
-      - name: Install Capacitor CLI globally
-        run: npm install -g @capacitor/cli
+      - name: Install dependencies
+        run: npm install
 
-      - name: Build static web files
+      - name: Build web assets
         run: npm run build
 
-      - name: Sync Capacitor
+      - name: Install Capacitor CLI
+        run: npm install @capacitor/cli --save-dev
+
+      - name: Sync Capacitor Android project
         run: npx cap sync android
 
-      - name: Build APK
-        run: cd android && ./gradlew assembleDebug
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: edencell-railway-debug-apk
+          path: tests/railway/android/app/build/outputs/apk/debug/app-debug.apk
