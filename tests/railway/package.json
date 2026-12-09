@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "clean": "rm -rf dist",
-    "build": "npm run clean && mkdir -p dist && cp index.html dist/index.html && cp -r src dist/src && cp -r css dist/css && cp -r ../../core dist/core",
+    "build": "npm run clean && mkdir -p dist/src dist/core dist/css && cp index.html dist/index.html && cp -r src/* dist/src/ && cp -r css/* dist/css/ && cp -r ../../core/* dist/core/",
     "cap:add": "npx cap add android",
     "cap:sync": "npx cap sync",
     "cap:open": "npx cap open android"
