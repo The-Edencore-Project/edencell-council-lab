@@ -1,7 +1,7 @@
 
-# Q: Could these tests... When built as apks and tweaked... Be sold or used in the real world
+# Q: Could these tests... When built as apks and tweaked... Be sold or used in the real world? 
 
-# A: Actually Dan, I don't think that's a big jump at all.
+# A: Actually, I don't think that's a big jump at all.
 
 The answer is **yes, but not all tests are equally valuable.**
 
