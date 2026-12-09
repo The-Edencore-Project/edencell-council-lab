@@ -2,7 +2,8 @@
   "name": "edencell‑railway",
   "version": "1.0.0",
   "scripts": {
-    "build": "mkdir -p dist && cp index.html dist/ && cp -r ../../core dist/ && cp -r src dist/",
+    "clean": "rm -rf dist",
+    "build": "npm run clean && mkdir -p dist/core dist/tests/railway/src dist/tests/railway/docs && cp index.html dist/ && cp -r ../../../core/* dist/core/ && cp -r src/* dist/tests/railway/src/",
     "cap:add": "npx cap add android",
     "cap:sync": "npx cap sync",
     "cap:open": "npx cap open android"
